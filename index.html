@@ -1,0 +1,1483 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>华东大件中转管理组品质看板</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f5f5f5;
+      color: #333;
+      font-size: 12px;
+    }
+    .header {
+      background: linear-gradient(90deg, #1e3c72 0%, #2a5298 100%);
+      color: white;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .header h1 { font-size: 18px; font-weight: 600; }
+    .header .info { font-size: 11px; opacity: 0.9; }
+    .toolbar {
+      background: white;
+      padding: 8px 20px;
+      border-bottom: 1px solid #ddd;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .toolbar button {
+      padding: 5px 12px;
+      background: #1e3c72;
+      color: white;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .toolbar .status { font-size: 11px; color: #666; }
+    .container { padding: 16px; }
+
+    /* 板块标题 */
+    .block-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1e3c72;
+      padding: 10px 16px;
+      background: white;
+      border-left: 4px solid #1e3c72;
+      margin-bottom: 12px;
+      border-radius: 0 4px 4px 0;
+    }
+
+    /* 指标概览 */
+    .insight-text {
+      background: #f0f7ff;
+      border-left: 4px solid #1e3c72;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      border-radius: 0 4px 4px 0;
+      line-height: 1.8;
+      font-size: 12px;
+    }
+    .insight-text .alert { color: #f5222d; font-weight: 600; }
+    .insight-text .positive { color: #52c41a; font-weight: 600; }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: white;
+      border-radius: 3px;
+      padding: 3px 2px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+      border-left: 2px solid #1e3c72;
+    }
+    .kpi-card .label { font-size: 8px; color: #666; margin-bottom: 1px; line-height: 1.2; }
+    .kpi-card .value { font-size: 11px; font-weight: 700; color: #1e3c72; line-height: 1.3; }
+    .kpi-card .sub { font-size: 7px; color: #999; margin-top: 1px; }
+    .kpi-card.good { border-left-color: #52c41a; }
+    .kpi-card.good .value { color: #52c41a; }
+    .kpi-card.warn { border-left-color: #faad14; }
+    .kpi-card.warn .value { color: #faad14; }
+    .kpi-card.bad { border-left-color: #f5222d; }
+    .kpi-card.bad .value { color: #f5222d; }
+
+    /* TAB 切换 */
+    .tabs {
+      display: flex;
+      background: white;
+      border-bottom: 2px solid #e8e8e8;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      padding: 8px 20px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-size: 12px;
+      color: #666;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+    }
+    .tab-btn.active {
+      color: #1e3c72;
+      font-weight: 600;
+      border-bottom-color: #1e3c72;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* 子TAB（二级TAB）样式：字号小一号、颜色浅一点 */
+    .sub-tabs {
+      display: flex;
+      background: #fafbfc;
+      border-bottom: 1px solid #e8e8e8;
+      margin: 0 0 10px 0;
+      padding: 0 4px;
+    }
+    .sub-tab-btn {
+      padding: 6px 14px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-size: 11px;
+      color: #888;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+    .sub-tab-btn.active {
+      color: #1e3c72;
+      font-weight: 600;
+      border-bottom-color: #1e3c72;
+      background: white;
+    }
+    .sub-tab-content { display: none; }
+    .sub-tab-content.active { display: block; }
+
+    /* 表格 */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      background: white;
+      table-layout: fixed;
+    }
+    th {
+      background: #fafafa;
+      padding: 6px 2px;
+      text-align: center;
+      border: 1px solid #e8e8e8;
+      font-weight: 600;
+      color: #1e3c72;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    td {
+      padding: 5px 2px;
+      text-align: center;
+      border: 1px solid #e8e8e8;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    tr:hover { background: #f5f7fa; }
+    .row-header {
+      background: #f0f5ff;
+      font-weight: 600;
+      text-align: center;
+      padding: 2px;
+      white-space: nowrap;
+    }
+
+    /* 标色 */
+    .rate-good { color: #52c41a; font-weight: 600; }
+    .rate-warn { color: #faad14; font-weight: 600; }
+    .rate-bad { color: #f5222d; font-weight: 600; }
+    .bg-good { background: #f6ffed; }
+    .bg-warn { background: #fffbe6; }
+    .bg-bad { background: #fff1f0; }
+
+    .section {
+      background: white;
+      border-radius: 4px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .section-header {
+      background: #f0f5ff;
+      padding: 8px 12px;
+      font-weight: 600;
+      color: #1e3c72;
+      font-size: 12px;
+      border-bottom: 1px solid #e8e8e8;
+    }
+
+    /* TAB 内指标标题 */
+    .metric-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #333;
+      padding: 8px 0 4px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid #e8e8e8;
+    }
+    .metric-table-wrap {
+      background: white;
+      border-radius: 4px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .metric-table-wrap table { margin: 0; }
+    .loading, .empty { text-align: center; padding: 40px; color: #999; }
+
+    /* === 移动端响应式 === */
+    .scroll-hint { display: none; }
+
+    @media screen and (max-width: 768px) {
+      body { font-size: 13px; }
+      .header { padding: 10px 12px; flex-wrap: wrap; gap: 4px; }
+      .header h1 { font-size: 15px; }
+      .header .info { font-size: 10px; }
+      .toolbar { padding: 6px 12px; flex-wrap: wrap; gap: 6px; }
+      .container { padding: 8px; }
+      .block-title { font-size: 14px; padding: 8px 12px; }
+
+      /* KPI 卡片：3 列网格 */
+      .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .kpi-card { padding: 8px 6px; }
+      .kpi-card .label { font-size: 11px; }
+      .kpi-card .value { font-size: 14px; }
+      .kpi-card .sub { font-size: 10px; }
+
+      /* TAB 按钮 */
+      .tabs { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; }
+      .tab-btn { white-space: nowrap; padding: 8px 14px; font-size: 13px; }
+      .sub-tabs { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; }
+      .sub-tab-btn { white-space: nowrap; padding: 6px 10px; font-size: 12px; }
+
+      /* 表格：允许水平滚动，保持可读宽度 */
+      .scroll-hint {
+        display: block;
+        text-align: center;
+        font-size: 11px;
+        color: #999;
+        padding: 4px 0;
+      }
+      .metric-table-wrap::before,
+      .sub-tab-content::before {
+        content: '← 左右滑动查看完整数据 →';
+        display: block;
+        text-align: center;
+        font-size: 11px;
+        color: #aaa;
+        padding: 2px 0 4px;
+      }
+      .metric-table-wrap table {
+        min-width: 800px;
+        table-layout: fixed;
+      }
+      /* 地区达成的 tab-content 允许水平滚动（表格延伸出容器） */
+      #region-section .tab-content {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .metric-table-wrap table td,
+      .metric-table-wrap table th {
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      /* 片区达成/整体TAB的表格直接在 section 内 */
+      .tab-content table,
+      .sub-tab-content table {
+        min-width: 800px;
+      }
+      /* 让 tab-content / sub-tab-content 可水平滚动 */
+      #plate-section .tab-content,
+      #plate-section .sub-tab-content {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .insight-text { font-size: 12px; padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>华东大件中转管理组品质看板</h1>
+    <div class="info"><span id="updateTime">加载中...</span></div>
+  </div>
+  <div class="toolbar">
+    <button onclick="refreshData()">刷新数据</button>
+    <span class="status" id="statusText">就绪</span>
+  </div>
+  <div class="container" id="container">
+    <div class="loading">正在加载数据...</div>
+  </div>
+
+  <script>
+    let dashboardData = null;
+
+    async function initDashboard() { try { _
+      try {
+        const res = await fetch('./data/parsed.json');
+        if (!res.ok) { document.getElementById('container').innerHTML = '<div class="empty">数据未加载</div>'; return; }
+        dashboardData = await res.json();
+        renderDashboard(dashboardData);
+        updateStatus('数据加载成功');
+      } catch (err) { document.getElementById('container').innerHTML = '<div class="empty">加载失败：' + err.message + '</div>'; }
+    }
+
+    function renderDashboard(data) {
+      window._allSites = data.sites || [];
+      preComputeWeakSets();
+      let html = '';
+      html += renderBlock1_Overview(data);
+      html += renderBlock2_Region(data);
+      html += renderBlock3_Plate(data);
+      document.getElementById('container').innerHTML = html;
+    }
+
+    function formatRate(rate) {
+      if (rate === null || rate === undefined) return '-';
+      return rate;
+    }
+
+    /** 根据指标类型格式化数值 */
+    function formatMetricValue(rate, metricKey) {
+      if (rate === null || rate === undefined) return '-';
+      const twoDecimalMetrics = ['beyondDamage', 'beyondComplaint', 'complaint'];
+      const oneDecimalMetrics = ['damage'];
+      const pctMetrics = ['fenli', 'beyondFenli', 'beyondOverdue', 'overdue', 'claimRatio', 'specialAssembly', 'heavyAssembly', 'damageBoard'];
+      const fourDecimalMetrics = ['tonKm'];
+      const intMetrics = ['sxVolume', 'directSort'];
+      const oneDecimalTonsMetrics = ['finishedAssembly'];  // 成品集装：吨，1位小数
+
+      if (twoDecimalMetrics.includes(metricKey)) {
+        return Number(rate).toFixed(2);
+      } else if (oneDecimalMetrics.includes(metricKey)) {
+        return Number(rate).toFixed(1);
+      } else if (pctMetrics.includes(metricKey)) {
+        return rate + '%';
+      } else if (fourDecimalMetrics.includes(metricKey)) {
+        return Number(rate).toFixed(4);
+      } else if (oneDecimalTonsMetrics.includes(metricKey)) {
+        return Number(rate).toFixed(1) + 'T';
+      } else if (intMetrics.includes(metricKey)) {
+        return Math.round(rate).toLocaleString();
+      } else {
+        // loss and others: integer
+        return Math.round(rate);
+      }
+    }
+
+    /** 格式化同比/环比值：统一 0.0% 格式（1位小数 + %） */
+    function formatYoY(val, metricKey) {
+      if (val === null || val === undefined) return '-';
+      const sign = val > 0 ? '+' : '';
+      // 所有指标统一 0.0% 格式（1位小数 + %）
+      return sign + val.toFixed(1) + '%';
+    }
+
+    function getRateClass(rate, thresholds) {
+      if (rate === null || rate === undefined) return '';
+      const [warn, bad] = thresholds || [3, 5];
+      if (rate > bad) return 'rate-bad bg-bad';
+      if (rate > warn) return 'rate-warn bg-warn';
+      return 'rate-good bg-good';
+    }
+
+    function getMonthRank(data, region) {
+      const regions = ['111Y', '222Y', '333Y', '711Y', '777Y'];
+      const rates = regions.map(r => ({ region: r, rate: data.regions[r]?.beyondFenli?.month?.current?.rate || 999 }));
+      rates.sort((a, b) => a.rate - b.rate);
+      return rates.findIndex(r => r.region === region) + 1;
+    }
+
+    // ===== 板块一：指标概览 =====
+    function renderBlock1_Overview(data) {
+      const regions = ['111Y', '222Y', '333Y', '711Y', '777Y'];
+      const regionNames = { '111Y': '华南', '222Y': '华东', '333Y': '华北', '711Y': '鄂枢', '777Y': '西南' };
+      const rd = data.regions['222Y'];
+      const bf = rd.beyondFenli || {};
+      const latestRate = (bf.days || [])[bf.days?.length - 1]?.rate ?? rd.days[rd.days.length - 1]?.rate;
+      const monthRate = bf.month?.current?.rate ?? rd.month.current.rate;
+      const monthYoY = bf.month?.yoy ?? rd.month.yoy;
+
+      const rateLevel = latestRate > 5 ? '偏高' : latestRate > 3 ? '中等' : '良好';
+      const alertText = latestRate > 5 ? '<span class="alert">分离率偏高，需重点关注</span>' :
+                       latestRate > 3 ? '<span style="color:#faad14;font-weight:600">分离率中等，持续关注</span>' :
+                       '<span class="positive">分离率表现良好</span>';
+
+      // 月同比格式化
+      const fmtYoY = (yoy, key) => {
+        if (yoy === null || yoy === undefined) return '-';
+        const sign = yoy > 0 ? '+' : '';
+        // 所有指标统一 0.0% 格式（1位小数 + %）
+        return sign + yoy.toFixed(1) + '%';
+      };
+
+      // 计算各指标月排名（5个地区）
+      const metricsForRanking = [
+        { key: 'fenli', label: '子母件分离率', lowerBetter: true },
+        { key: 'beyondFenli', label: '超越子母件分离率', lowerBetter: true },
+        { key: 'beyondDamage', label: '超越损坏率', lowerBetter: true },
+        { key: 'beyondOverdue', label: '超越逾限率', lowerBetter: true },
+        { key: 'damage', label: '损坏率', lowerBetter: true },
+        { key: 'overdue', label: '逾限率', lowerBetter: true },
+        { key: 'tonKm', label: '吨公里', lowerBetter: true }
+      ];
+
+      let rankBetter = [], rankWorse = [];
+      metricsForRanking.forEach(m => {
+        const regionRates = regions.map(r => {
+          const regionData = data.regions[r];
+          let rate = null;
+          if (m.key === 'fenli') rate = regionData?.month?.current?.rate;
+          else if (m.key === 'beyondFenli') rate = regionData?.beyondFenli?.month?.current?.rate;
+          else if (m.key === 'beyondDamage') rate = regionData?.beyondDamage?.month?.current?.rate;
+          else if (m.key === 'beyondOverdue') rate = regionData?.beyondOverdue?.month?.current?.rate;
+          else if (m.key === 'damage') rate = regionData?.damage?.month?.current?.rate;
+          else if (m.key === 'overdue') rate = regionData?.overdue?.month?.current?.rate;
+          else if (m.key === 'tonKm') rate = regionData?.tonKm?.month?.current?.rate;
+          return { region: r, rate };
+        }).filter(x => x.rate !== null && x.rate !== undefined);
+
+        if (m.lowerBetter) {
+          regionRates.sort((a, b) => a.rate - b.rate);
+        } else {
+          regionRates.sort((a, b) => b.rate - a.rate);
+        }
+
+        const rank = regionRates.findIndex(x => x.region === '222Y') + 1;
+        if (rank <= 2) rankBetter.push(m.label);
+        if (rank >= 3) rankWorse.push(m.label);
+      });
+
+      // 计算月同比改善/恶化
+      let yoyBetter = [], yoyWorse = [];
+      metricsForRanking.forEach(m => {
+        const regionData = data.regions['222Y'];
+        let yoy = null;
+        if (m.key === 'fenli') yoy = regionData?.month?.yoy;
+        else if (m.key === 'beyondFenli') yoy = regionData?.beyondFenli?.month?.yoy;
+        else if (m.key === 'beyondDamage') yoy = regionData?.beyondDamage?.month?.yoy;
+        else if (m.key === 'beyondOverdue') yoy = regionData?.beyondOverdue?.month?.yoy;
+        else if (m.key === 'damage') yoy = regionData?.damage?.month?.yoy;
+        else if (m.key === 'overdue') yoy = regionData?.overdue?.month?.yoy;
+        else if (m.key === 'tonKm') yoy = regionData?.tonKm?.month?.yoy;
+
+        if (yoy !== null && yoy !== undefined) {
+          if (m.lowerBetter) {
+            if (yoy < 0) yoyBetter.push(m.label);
+            else if (yoy > 0) yoyWorse.push(m.label);
+          } else {
+            if (yoy > 0) yoyBetter.push(m.label);
+            else if (yoy < 0) yoyWorse.push(m.label);
+          }
+        }
+      });
+
+      // 指标卡片数据（11个指标）
+      // 超越类指标显示周环比，其他显示月同比
+      const cards = [
+        { label: '子母件分离率', value: (rd.month?.current?.rate ?? '-') + '%', change: rd.month?.yoy, changeType: '月同比', key: 'fenli' },
+        { label: '超越子母件分离率', value: (rd.beyondFenli?.month?.current?.rate ?? '-') + '%', change: rd.beyondFenli?.week?.wow, changeType: '周环比', key: 'beyondFenli' },
+        { label: '损坏率', value: rd.damage?.month?.current?.rate != null ? rd.damage.month.current.rate.toFixed(1) : '-', change: rd.damage?.month?.yoy, changeType: '月同比', key: 'damage' },
+        { label: '超越损坏率', value: rd.beyondDamage?.month?.current?.rate != null ? rd.beyondDamage.month.current.rate.toFixed(1) : '-', change: rd.beyondDamage?.week?.wow, changeType: '周环比', key: 'beyondDamage' },
+        { label: '逾限率', value: (rd.overdue?.month?.current?.rate ?? '-') + '%', change: rd.overdue?.month?.yoy, changeType: '月同比', key: 'overdue' },
+        { label: '超越逾限率', value: (rd.beyondOverdue?.month?.current?.rate ?? '-') + '%', change: rd.beyondOverdue?.week?.wow, changeType: '周环比', key: 'beyondOverdue' },
+        { label: '客诉率', value: rd.complaint?.month?.current?.rate != null ? rd.complaint.month.current.rate.toFixed(1) : '-', change: rd.complaint?.month?.yoy, changeType: '月同比', key: 'complaint' },
+        { label: '超越客诉率', value: rd.beyondComplaint?.month?.current?.rate != null ? rd.beyondComplaint.month.current.rate.toFixed(1) : '-', change: rd.beyondComplaint?.week?.wow, changeType: '周环比', key: 'beyondComplaint' },
+        { label: '遗失率', value: '-', change: null, changeType: '月同比', key: 'loss' },
+        { label: '吨公里', value: rd.tonKm?.month?.current?.rate != null ? rd.tonKm.month.current.rate.toFixed(4) : '-', change: rd.tonKm?.month?.yoy, changeType: '月同比', key: 'tonKm' },
+        { label: '定责理赔占流转比', value: '-', change: null, changeType: '月同比', key: 'claimRatio' }
+      ];
+
+      let html = `<div class="block-title">一、指标概览</div>`;
+      html += `<div class="insight-text">`;
+      html += `<strong>月排名：</strong>靠前${rankBetter.length}项，${rankBetter.join('、') || '无'}；靠后${rankWorse.length}项，<span style="color:#ff4d4f;font-weight:600">${rankWorse.join('、') || '无'}</span>；<br>`;
+      html += `<strong>月同比：</strong>改善${yoyBetter.length}项，${yoyBetter.join('、') || '无'}；恶化${yoyWorse.length}项，${yoyWorse.join('、') || '无'}；<br>`;
+      html += `</div>`;
+
+      html += `<div class="kpi-row">`;
+      cards.forEach(c => {
+        const cls = getRateClass(typeof c.value === 'number' ? c.value : null, getMetricThresholds(c.key));
+        html += `<div class="kpi-card ${cls}">`;
+        html += `<div class="label">${c.label}</div>`;
+        html += `<div class="value">${c.value}</div>`;
+        html += `<div class="sub">${c.changeType} ${fmtYoY(c.change, c.key)}</div>`;
+        html += `</div>`;
+      });
+      html += `</div>`;
+
+      return html;
+    }
+
+    // ===== 板块二：地区达成 =====
+    function renderBlock2_Region(data) {
+      const regions = ['111Y', '222Y', '333Y', '711Y', '777Y'];
+      const regionNames = { '111Y': '华南', '222Y': '华东', '333Y': '华北', '711Y': '鄂枢', '777Y': '西南' };
+
+      let html = `<div class="block-title">二、地区达成</div>`;
+      html += `<div id="region-section">`;
+      html += `<div class="tabs">`;
+      html += `<button class="tab-btn active" onclick="switchRegionTab('beyond')">超越</button>`;
+      html += `<button class="tab-btn" onclick="switchRegionTab('safety')">安全</button>`;
+      html += `<button class="tab-btn" onclick="switchRegionTab('timeliness')">时效</button>`;
+      html += `<button class="tab-btn" onclick="switchRegionTab('cost')">成本</button>`;
+      html += `<button class="tab-btn" onclick="switchRegionTab('assembly')">集装</button>`;
+      html += `<button class="tab-btn" onclick="switchRegionTab('other')">其他</button>`;
+      html += `</div>`;
+
+      // 超越 TAB — 4个指标独立表格（月度同比改为环比）
+      html += `<div class="tab-content active" id="region-beyond">`;
+      html += `<div class="metric-title">超越子母件分离率</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'beyondFenli', true);
+      html += `</div>`;
+      html += `<div class="metric-title">超越损坏率</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'beyondDamage', true);
+      html += `</div>`;
+      html += `<div class="metric-title">超越逾限率</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'beyondOverdue', true);
+      html += `</div>`;
+      html += `<div class="metric-title">超越客诉率</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'beyondComplaint', true);
+      html += `</div>`;
+      html += `</div>`;
+
+      // 安全 TAB — 2个指标独立表格
+      html += `<div class="tab-content" id="region-safety">`;
+      html += `<div class="metric-title">损坏率</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'damage');
+      html += `</div>`;
+      html += `<div class="metric-title">遗失率</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'loss');
+      html += `</div>`;
+      html += `</div>`;
+
+      // 时效 TAB — 3个指标独立表格
+      html += `<div class="tab-content" id="region-timeliness">`;
+      html += `<div class="metric-title">客诉率</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'complaint');
+      html += `</div>`;
+      html += `<div class="metric-title">子母件分离率</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'fenli');
+      html += `</div>`;
+      html += `<div class="metric-title">逾限率</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'overdue');
+      html += `</div>`;
+      html += `</div>`;
+
+      // 成本 TAB — 2个指标独立表格
+      html += `<div class="tab-content" id="region-cost">`;
+      html += `<div class="metric-title">吨公里</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'tonKm');
+      html += `</div>`;
+      html += `<div class="metric-title">定责理赔占流转比</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'claimRatio');
+      html += `</div>`;
+      html += `</div>`;
+
+      // 集装 TAB — 3个指标独立表格
+      html += `<div class="tab-content" id="region-assembly">`;
+      html += `<div class="metric-title">成品集装</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'finishedAssembly');
+      html += `</div>`;
+      html += `<div class="metric-title">特品集装</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'specialAssembly');
+      html += `</div>`;
+      html += `<div class="metric-title">重品集装</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'heavyAssembly');
+      html += `</div>`;
+      html += `</div>`;
+
+      // 其他 TAB — 3个指标独立表格
+      html += `<div class="tab-content" id="region-other">`;
+      html += `<div class="metric-title">SX融通货量</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'sxVolume');
+      html += `</div>`;
+      html += `<div class="metric-title">卸车直分</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'directSort');
+      html += `</div>`;
+      html += `<div class="metric-title">防损板覆盖率</div>`;
+      html += `<div class="metric-table-wrap">`;
+      html += renderMetricTable(data, regions, regionNames, 'damageBoard');
+      html += `</div>`;
+      html += `</div>`;
+      html += `</div>`;
+
+      return html;
+    }
+
+    /**
+     * 通用指标表格渲染器
+     */
+    function renderMetricTable(data, regions, regionNames, metricKey, useWow = false) {
+      const hasMonthData = hasMetricData(metricKey, 'month');
+      const hasWeekData = hasMetricData(metricKey, 'week');
+      const hasDayData = hasMetricData(metricKey, 'day');
+
+      let html = `<table><colgroup>`;
+      html += `<col style="width:10%">`;
+      for (let i = 0; i < 18; i++) html += `<col>`;
+      html += `</colgroup><thead><tr>`;
+      html += `<th rowspan="2">地区</th>`;
+      html += `<th colspan="5" style="background:#e8ecf1">月度</th>`;
+      html += `<th colspan="4" style="background:#e8ecf1">周度</th>`;
+      html += `<th colspan="9" style="background:#e8ecf1">日度</th>`;
+      html += `</tr><tr>`;
+      html += `<th>${data.prevPrevMonth}</th><th>${data.prevMonth}</th><th>${data.currentMonth}</th><th>${useWow ? '环比' : '同比'}</th><th>排名</th>`;
+      html += `<th>${data.weekLabels.prevPrev}</th><th>${data.weekLabels.prev}</th><th>${data.weekLabels.current}</th><th>环比</th>`;
+      // 日度表头：8个日期 + 1个同比（仅最新日）
+      // 根据指标类型选择日期基准：T-1基准（损坏/逾限/吨公里/SX）或 T-2基准（子母件/客诉/集装类）
+      const t2Metrics = ['fenli', 'beyondFenli', 'complaint', 'beyondComplaint', 'finishedAssembly', 'specialAssembly'];
+      const useT2 = t2Metrics.includes(metricKey);
+      const dayBaseDate = useT2 ? data.reportDateT2 : data.reportDate;
+      for (let i = 7; i >= 0; i--) {
+        const d = new Date(dayBaseDate);
+        d.setDate(d.getDate() - i);
+        const label = `${d.getMonth() + 1}/${d.getDate()}`;
+        html += `<th>${label}</th>`;
+      }
+      html += `<th style="font-size:9px">同比</th>`;
+      html += `</tr></thead><tbody>`;
+
+      // 计算当前指标的地区排名
+      const higherIsBetter = ['sxVolume', 'finishedAssembly', 'directSort', 'damageBoard'].includes(metricKey);
+      const rates = regions.map(r => {
+        const rate = getMetricRate(data, r, metricKey);
+        return { region: r, rate: rate !== null ? rate : (higherIsBetter ? -1 : 9999) };
+      });
+      rates.sort((a, b) => higherIsBetter ? (b.rate - a.rate) : (a.rate - b.rate));
+      const rankMap = {};
+      rates.forEach((item, idx) => { rankMap[item.region] = idx + 1; });
+
+      const thresholds = getMetricThresholds(metricKey);
+      const hasAnyData = hasMonthData || hasWeekData || hasDayData;
+
+      regions.forEach(region => {
+        html += `<tr>`;
+        html += `<td class="row-header">${region} ${regionNames[region]||''}</td>`;
+
+        // 月度
+        if (!hasMonthData) {
+          html += `<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>`;
+        } else {
+          const mRate = getMetricMonthRate(data, region, metricKey);
+          const mPrev = getMetricMonthPrevRate(data, region, metricKey);
+          const mPrevPrev = getMetricMonthPrevPrevRate(data, region, metricKey);
+          // 环比 = 本月/上月 - 1（转为百分比）
+          const mWow = (mRate !== null && mPrev !== null && mPrev > 0) ? Math.round((mRate / mPrev - 1) * 100 * 100) / 100 : null;
+          const mChange = useWow ? mWow : getMetricMonthYoY(data, region, metricKey);
+          html += `<td>${formatMetricValue(mPrevPrev, metricKey)}</td><td>${formatMetricValue(mPrev, metricKey)}</td>`;
+          html += `<td>${formatMetricValue(mRate, metricKey)}</td>`;
+          html += `<td>${formatYoY(mChange, metricKey)}</td>`;
+          html += `<td>${rankMap[region]||'-'}</td>`;
+        }
+
+        // 周度
+        if (!hasWeekData) {
+          html += `<td>-</td><td>-</td><td>-</td><td>-</td>`;
+        } else {
+          const wRate = getMetricWeekRate(data, region, metricKey);
+          const wWow = getMetricWeekWow(data, region, metricKey);
+          const wPrev = getMetricWeekPrevRate(data, region, metricKey);
+          const wPrevPrev = getMetricWeekPrevPrevRate(data, region, metricKey);
+          html += `<td>${formatMetricValue(wPrevPrev, metricKey)}</td><td>${formatMetricValue(wPrev, metricKey)}</td>`;
+          html += `<td>${formatMetricValue(wRate, metricKey)}</td>`;
+          html += `<td>${formatYoY(wWow, metricKey)}</td>`;
+        }
+
+        // 日度（8个日期值 + 最新日同比）
+        const dayRates = getMetricDayRates(data, region, metricKey);
+        for (let i = 0; i < 8; i++) {
+          if (!hasDayData || !dayRates[i]) {
+            html += `<td>-</td>`;
+          } else {
+            const dr = dayRates[i];
+            html += `<td>${formatMetricValue(dr.rate, metricKey)}</td>`;
+          }
+        }
+        // 有数据的最新日的同比（VS上周同期）
+        const latestWithData = hasDayData ? [...dayRates].reverse().find(d => d && d.rate !== null && d.rate !== undefined) : null;
+        if (latestWithData && latestWithData.yoy !== null && latestWithData.yoy !== undefined) {
+          html += `<td>${formatYoY(latestWithData.yoy, metricKey)}</td>`;
+        } else {
+          html += `<td>-</td>`;
+        }
+
+        html += `</tr>`;
+      });
+
+      html += `</tbody></table>`;
+
+      if (!hasAnyData) {
+        html += `<div style="padding:6px 8px;color:#999;font-size:10px">数据接入中</div>`;
+      }
+
+      return html;
+    }
+
+    /** 判断指标是否有某维度数据 */
+    function hasMetricData(key, dim) {
+      const dataMap = {
+        fenli: { month: true, week: true, day: true },
+        beyondFenli: { month: true, week: true, day: true },
+        beyondDamage: { month: true, week: true, day: true },
+        damage: { month: true, week: true, day: true },
+        beyondOverdue: { month: true, week: true, day: true },
+        overdue: { month: true, week: true, day: true },
+        tonKm: { month: true, week: true, day: true },
+        beyondComplaint: { month: true, week: true, day: true },
+        loss: { month: false, week: false, day: false },
+        complaint: { month: true, week: true, day: true },
+        claimRatio: { month: false, week: false, day: false },
+        finishedAssembly: { month: true, week: true, day: true },
+        specialAssembly: { month: true, week: true, day: true },
+        heavyAssembly: { month: false, week: false, day: false },
+        sxVolume: { month: true, week: true, day: true },
+        directSort: { month: false, week: false, day: false },
+        damageBoard: { month: false, week: false, day: false }
+      };
+      return dataMap[key]?.[dim] || false;
+    }
+
+    /** 获取指标的最新率值（用于排名） */
+    function getMetricRate(data, region, key) {
+      const rd = data.regions[region];
+      if (!rd) return null;
+      switch (key) {
+        case 'fenli': return rd.month.current.rate;
+        case 'beyondFenli': return rd.beyondFenli?.month?.current?.rate ?? null;
+        case 'beyondDamage': return rd.beyondDamage?.current?.rate ?? null;
+        case 'damage': return rd.damage?.current?.rate ?? null;
+        case 'overdue': return rd.overdue?.current?.rate ?? null;
+        case 'beyondOverdue': return rd.beyondOverdue?.month?.current?.rate ?? null;
+        case 'tonKm': return rd.tonKm?.current?.rate ?? null;
+        case 'complaint': return rd.complaint?.month?.current?.rate ?? null;
+        case 'beyondComplaint': return rd.beyondComplaint?.month?.current?.rate ?? null;
+        case 'sxVolume': return rd.sxVolume?.month?.current?.rate ?? null;
+        case 'finishedAssembly': return rd.finishedAssembly?.month?.current?.rate ?? null;
+        case 'specialAssembly': return rd.specialAssembly?.month?.current?.rate ?? null;
+        default: return null;
+      }
+    }
+
+    function getMetricMonthRate(data, region, key) {
+      const rd = data.regions[region];
+      if (!rd) return null;
+      switch (key) {
+        case 'fenli': return rd.month.current.rate;
+        case 'beyondFenli': return rd.beyondFenli?.month?.current?.rate ?? null;
+        case 'beyondDamage': return rd.beyondDamage?.month?.current?.rate ?? null;
+        case 'damage': return rd.damage?.month?.current?.rate ?? null;
+        case 'overdue': return rd.overdue?.month?.current?.rate ?? null;
+        case 'beyondOverdue': return rd.beyondOverdue?.month?.current?.rate ?? null;
+        case 'tonKm': return rd.tonKm?.month?.current?.rate ?? null;
+        case 'complaint': return rd.complaint?.month?.current?.rate ?? null;
+        case 'beyondComplaint': return rd.beyondComplaint?.month?.current?.rate ?? null;
+        case 'sxVolume': return rd.sxVolume?.month?.current?.rate ?? null;
+        case 'finishedAssembly': return rd.finishedAssembly?.month?.current?.rate ?? null;
+        case 'specialAssembly': return rd.specialAssembly?.month?.current?.rate ?? null;
+        default: return null;
+      }
+    }
+    function getMetricMonthPrevRate(data, region, key) {
+      const rd = data.regions[region];
+      if (!rd) return null;
+      switch (key) {
+        case 'fenli': return rd.month.prev.rate;
+        case 'beyondFenli': return rd.beyondFenli?.month?.prev?.rate ?? null;
+        case 'beyondDamage': return rd.beyondDamage?.month?.prev?.rate ?? null;
+        case 'damage': return rd.damage?.month?.prev?.rate ?? null;
+        case 'beyondOverdue': return rd.beyondOverdue?.month?.prev?.rate ?? null;
+        case 'overdue': return rd.overdue?.month?.prev?.rate ?? null;
+        case 'tonKm': return rd.tonKm?.month?.prev?.rate ?? null;
+        case 'complaint': return rd.complaint?.month?.prev?.rate ?? null;
+        case 'beyondComplaint': return rd.beyondComplaint?.month?.prev?.rate ?? null;
+        case 'sxVolume': return rd.sxVolume?.month?.prev?.rate ?? null;
+        case 'finishedAssembly': return rd.finishedAssembly?.month?.prev?.rate ?? null;
+        case 'specialAssembly': return rd.specialAssembly?.month?.prev?.rate ?? null;
+        default: return null;
+      }
+    }
+    function getMetricMonthPrevPrevRate(data, region, key) {
+      const rd = data.regions[region];
+      if (!rd) return null;
+      switch (key) {
+        case 'fenli': return rd.month.prevPrev.rate;
+        case 'beyondFenli': return rd.beyondFenli?.month?.prevPrev?.rate ?? null;
+        case 'beyondDamage': return rd.beyondDamage?.month?.prevPrev?.rate ?? null;
+        case 'damage': return rd.damage?.month?.prevPrev?.rate ?? null;
+        case 'beyondOverdue': return rd.beyondOverdue?.month?.prevPrev?.rate ?? null;
+        case 'overdue': return rd.overdue?.month?.prevPrev?.rate ?? null;
+        case 'tonKm': return rd.tonKm?.month?.prevPrev?.rate ?? null;
+        case 'complaint': return rd.complaint?.month?.prevPrev?.rate ?? null;
+        case 'beyondComplaint': return rd.beyondComplaint?.month?.prevPrev?.rate ?? null;
+        case 'sxVolume': return rd.sxVolume?.month?.prevPrev?.rate ?? null;
+        case 'finishedAssembly': return rd.finishedAssembly?.month?.prevPrev?.rate ?? null;
+        case 'specialAssembly': return rd.specialAssembly?.month?.prevPrev?.rate ?? null;
+        default: return null;
+      }
+    }
+    function getMetricMonthYoY(data, region, key) {
+      const rd = data.regions[region];
+      if (!rd) return null;
+      switch (key) {
+        case 'fenli': return rd.month.yoy;
+        case 'beyondFenli': return rd.beyondFenli?.month?.yoy ?? null;
+        case 'damage': return rd.damage?.month?.yoy ?? null;
+        case 'beyondDamage': return rd.beyondDamage?.month?.yoy ?? null;
+        case 'overdue': return rd.overdue?.month?.yoy ?? null;
+        case 'beyondOverdue': return rd.beyondOverdue?.month?.yoy ?? null;
+        case 'tonKm': return rd.tonKm?.month?.yoy ?? null;
+        case 'complaint': return rd.complaint?.month?.yoy ?? null;
+        case 'beyondComplaint': return rd.beyondComplaint?.month?.yoy ?? null;
+        case 'sxVolume': return rd.sxVolume?.month?.yoy ?? null;
+        case 'finishedAssembly': return rd.finishedAssembly?.month?.yoy ?? null;
+        case 'specialAssembly': return rd.specialAssembly?.month?.yoy ?? null;
+        default: return null;
+      }
+    }
+    function getMetricWeekRate(data, region, key) {
+      const rd = data.regions[region];
+      if (!rd) return null;
+      switch (key) {
+        case 'fenli': return rd.week.current.rate;
+        case 'beyondFenli': return rd.beyondFenli?.week?.current?.rate ?? null;
+        case 'beyondDamage': return rd.beyondDamage?.week?.current?.rate ?? null;
+        case 'damage': return rd.damage?.week?.current?.rate ?? null;
+        case 'overdue': return rd.overdue?.week?.current?.rate ?? null;
+        case 'beyondOverdue': return rd.beyondOverdue?.week?.current?.rate ?? null;
+        case 'tonKm': return rd.tonKm?.week?.current?.rate ?? null;
+        case 'complaint': return rd.complaint?.week?.current?.rate ?? null;
+        case 'beyondComplaint': return rd.beyondComplaint?.week?.current?.rate ?? null;
+        case 'sxVolume': return rd.sxVolume?.week?.current?.rate ?? null;
+        case 'finishedAssembly': return rd.finishedAssembly?.week?.current?.rate ?? null;
+        case 'specialAssembly': return rd.specialAssembly?.week?.current?.rate ?? null;
+        default: return null;
+      }
+    }
+    function getMetricWeekPrevRate(data, region, key) {
+      const rd = data.regions[region];
+      if (!rd) return null;
+      switch (key) {
+        case 'fenli': return rd.week.prev.rate;
+        case 'beyondFenli': return rd.beyondFenli?.week?.prev?.rate ?? null;
+        case 'beyondDamage': return rd.beyondDamage?.week?.prev?.rate ?? null;
+        case 'damage': return rd.damage?.week?.prev?.rate ?? null;
+        case 'overdue': return rd.overdue?.week?.prev?.rate ?? null;
+        case 'beyondOverdue': return rd.beyondOverdue?.week?.prev?.rate ?? null;
+        case 'tonKm': return rd.tonKm?.week?.prev?.rate ?? null;
+        case 'complaint': return rd.complaint?.week?.prev?.rate ?? null;
+        case 'beyondComplaint': return rd.beyondComplaint?.week?.prev?.rate ?? null;
+        case 'sxVolume': return rd.sxVolume?.week?.prev?.rate ?? null;
+        case 'finishedAssembly': return rd.finishedAssembly?.week?.prev?.rate ?? null;
+        case 'specialAssembly': return rd.specialAssembly?.week?.prev?.rate ?? null;
+        default: return null;
+      }
+    }
+    function getMetricWeekPrevPrevRate(data, region, key) {
+      const rd = data.regions[region];
+      if (!rd) return null;
+      switch (key) {
+        case 'fenli': return rd.week.prevPrev.rate;
+        case 'beyondFenli': return rd.beyondFenli?.week?.prevPrev?.rate ?? null;
+        case 'beyondDamage': return rd.beyondDamage?.week?.prevPrev?.rate ?? null;
+        case 'damage': return rd.damage?.week?.prevPrev?.rate ?? null;
+        case 'beyondOverdue': return rd.beyondOverdue?.week?.prevPrev?.rate ?? null;
+        case 'overdue': return rd.overdue?.week?.prevPrev?.rate ?? null;
+        case 'tonKm': return rd.tonKm?.week?.prevPrev?.rate ?? null;
+        case 'complaint': return rd.complaint?.week?.prevPrev?.rate ?? null;
+        case 'beyondComplaint': return rd.beyondComplaint?.week?.prevPrev?.rate ?? null;
+        case 'sxVolume': return rd.sxVolume?.week?.prevPrev?.rate ?? null;
+        case 'finishedAssembly': return rd.finishedAssembly?.week?.prevPrev?.rate ?? null;
+        case 'specialAssembly': return rd.specialAssembly?.week?.prevPrev?.rate ?? null;
+        default: return null;
+      }
+    }
+    function getMetricWeekWow(data, region, key) {
+      const rd = data.regions[region];
+      if (!rd) return null;
+      switch (key) {
+        case 'fenli': return rd.week.wow;
+        case 'beyondFenli': return rd.beyondFenli?.week?.wow ?? null;
+        case 'beyondDamage': return rd.beyondDamage?.week?.wow ?? null;
+        case 'damage': return rd.damage?.week?.wow ?? null;
+        case 'overdue': return rd.overdue?.week?.wow ?? null;
+        case 'beyondOverdue': return rd.beyondOverdue?.week?.wow ?? null;
+        case 'tonKm': return rd.tonKm?.week?.wow ?? null;
+        case 'complaint': return rd.complaint?.week?.wow ?? null;
+        case 'beyondComplaint': return rd.beyondComplaint?.week?.wow ?? null;
+        case 'sxVolume': return rd.sxVolume?.week?.wow ?? null;
+        case 'finishedAssembly': return rd.finishedAssembly?.week?.wow ?? null;
+        case 'specialAssembly': return rd.specialAssembly?.week?.wow ?? null;
+        default: return null;
+      }
+    }
+    function getMetricDayRates(data, region, key) {
+      const rd = data.regions[region];
+      if (!rd) return [];
+      switch (key) {
+        case 'fenli': return rd.days || [];
+        case 'beyondFenli': return rd.beyondFenli?.days || [];
+        case 'beyondDamage': return rd.beyondDamage?.days || [];
+        case 'damage': return rd.damage?.days || [];
+        case 'overdue': return rd.overdue?.days || [];
+        case 'beyondOverdue': return rd.beyondOverdue?.days || [];
+        case 'tonKm': return rd.tonKm?.days || [];
+        case 'complaint': return rd.complaint?.days || [];
+        case 'beyondComplaint': return rd.beyondComplaint?.days || [];
+        case 'sxVolume': return rd.sxVolume?.days || [];
+        case 'finishedAssembly': return rd.finishedAssembly?.days || [];
+        case 'specialAssembly': return rd.specialAssembly?.days || [];
+        default: return [];
+      }
+    }
+
+    function getMetricThresholds(key) {
+      switch (key) {
+        case 'fenli': return [3, 5];
+        case 'beyondFenli': return [3, 5];
+        case 'damage': return [0.5, 1];
+        case 'beyondDamage': return [0.5, 1];
+        case 'overdue': return [3, 5];
+        case 'beyondOverdue': return [3, 5];
+        case 'tonKm': return [0.45, 0.6];
+        case 'complaint': return [0.5, 1];
+        case 'beyondComplaint': return [0.5, 1];
+        // 集装 / 其他 — 占位阈值，待数据源接入后调整
+        case 'finishedAssembly': return [1, 5];
+        case 'specialAssembly': return [80, 90];
+        case 'heavyAssembly': return [80, 90];
+        case 'sxVolume': return [10000, 20000];
+        case 'directSort': return [70, 85];
+        case 'damageBoard': return [80, 90];
+        default: return [3, 5];
+      }
+    }
+
+    // ===== 板块三：片区达成 =====
+
+    /** 片区/场地 TAB 指标分组（二级TAB：超越→时效→安全→成本→集装→其他） */
+    const PLATE_METRIC_GROUPS = {
+      beyond: {
+        label: '超越',
+        compareType: 'mom',  // 月环比
+        metrics: [
+          { key: 'beyondComplaint', label: '超越客诉率', decimals: 1, suffix: '' },
+          { key: 'beyondFenli', label: '超越子母件分离率', decimals: 2, suffix: '%' },
+          { key: 'beyondOverdue', label: '超越逾限率', decimals: 2, suffix: '%' },
+          { key: 'beyondDamage', label: '超越损坏率', decimals: 1, suffix: '' }
+        ]
+      },
+      timeliness: {
+        label: '时效',
+        compareType: 'yoy',  // 月同比
+        metrics: [
+          { key: 'fenli', label: '子母件分离率', decimals: 2, suffix: '%' },
+          { key: 'complaint', label: '客诉率', decimals: 1, suffix: '' },
+          { key: 'overdue', label: '逾限率', decimals: 2, suffix: '%' }
+        ]
+      },
+      safety: {
+        label: '安全',
+        compareType: 'yoy',
+        metrics: [
+          { key: 'damage', label: '损坏率', decimals: 1, suffix: '' },
+          { key: 'loss', label: '遗失率', decimals: 0, suffix: '' }
+        ]
+      },
+      cost: {
+        label: '成本',
+        compareType: 'yoy',
+        metrics: [
+          { key: 'tonKm', label: '吨公里', decimals: 4, suffix: '' },
+          { key: 'claimRatio', label: '定责理赔占流转比', decimals: 2, suffix: '%' }
+        ]
+      },
+      assembly: {
+        label: '集装',
+        compareType: 'yoy',
+        metrics: [
+          { key: 'finishedAssembly', label: '成品集装', decimals: 1, suffix: 'T' },
+          { key: 'specialAssembly', label: '特品集装', decimals: 2, suffix: '%' },
+          { key: 'heavyAssembly', label: '重品集装', decimals: 2, suffix: '%' }
+        ]
+      },
+      other: {
+        label: '其他',
+        compareType: 'yoy',
+        metrics: [
+          { key: 'sxVolume', label: 'SX融通货量', decimals: 0, suffix: '' },
+          { key: 'directSort', label: '卸车直分', decimals: 2, suffix: '%' },
+          { key: 'damageBoard', label: '防损板覆盖率', decimals: 2, suffix: '%' }
+        ]
+      }
+    };
+
+    /** 从场地数据取指标值（支持原有 11 项 + 新增 6 项） */
+    function getPlateMetricVal(site, metricKey) {
+      const map = {
+        beyondComplaint: site.超越客诉率,
+        beyondFenli: site.超越子母件分离率,
+        beyondOverdue: site.超越逾限率,
+        beyondDamage: site.超越损坏率,
+        complaint: site.客诉率,
+        fenli: site.子母件分离率,
+        overdue: site.逾限率,
+        damage: site.损坏率,
+        loss: site.遗失率,
+        tonKm: site.吨公里,
+        claimRatio: site.定责理赔占流转比,
+        // 集装 / 其他 — 数据未接入
+        finishedAssembly: site.成品集装,
+        specialAssembly: site.特品集装,
+        heavyAssembly: site.重品集装,
+        sxVolume: site.SX融通货量,
+        directSort: site.卸车直分,
+        damageBoard: site.防损板覆盖率
+      };
+      const v = map[metricKey];
+      return (v === null || v === undefined) ? null : v;
+    }
+
+    /** 从场地数据取指标变化值（超越类环比 / 其他同比） */
+    function getPlateMetricChange(site, metricKey) {
+      const momMap = {
+        beyondComplaint: site.超越客诉率环比,
+        beyondFenli: site.超越子母件分离率环比,
+        beyondOverdue: site.超越逾限率环比,
+        beyondDamage: site.超越损坏率环比
+      };
+      const yoyMap = {
+        complaint: site.客诉率环比,
+        fenli: site.子母件分离率同比,
+        overdue: site.逾限率环比,
+        damage: site.损坏率同比,
+        loss: site.遗失率环比,
+        tonKm: site.吨公里环比,
+        claimRatio: null,
+        finishedAssembly: site.成品集装环比,
+        specialAssembly: null,
+        heavyAssembly: null,
+        sxVolume: site.SX融通货量环比,
+        directSort: null,
+        damageBoard: null
+      };
+      const group = getMetricGroup(metricKey);
+      const map = group?.compareType === 'mom' ? momMap : yoyMap;
+      return map[metricKey] ?? null;
+    }
+
+    /** 获取指标所属分组 */
+    function getMetricGroup(metricKey) {
+      for (const g of Object.values(PLATE_METRIC_GROUPS)) {
+        if (g.metrics.some(m => m.key === metricKey)) return g;
+      }
+      return null;
+    }
+
+    /** 格式化片区/场地指标值 */
+    function formatPlateMetric(val, metric) {
+      if (val === null || val === undefined) return '-';
+      const v = Number(val).toFixed(metric.decimals);
+      return metric.suffix ? v + metric.suffix : v;
+    }
+
+    /** 弱项逻辑：按指标月环比变化排名，后30%标记为弱项 */
+    const LOWER_IS_BETTER = new Set([
+      'fenli', 'beyondFenli', 'damage', 'beyondDamage',
+      'overdue', 'beyondOverdue', 'complaint', 'beyondComplaint',
+      'loss', 'tonKm', 'claimRatio', 'specialAssembly'
+    ]);
+    const HIGHER_IS_BETTER = new Set([
+      'finishedAssembly', 'sxVolume', 'directSort', 'damageBoard'
+    ]);
+    const WEAK_METRIC_KEYS = [...LOWER_IS_BETTER, ...HIGHER_IS_BETTER];
+
+    function countWeakMetrics(site) {
+      if (!window._weakSets) return 0;
+      let weakCount = 0;
+      for (const key of WEAK_METRIC_KEYS) {
+        if (isSiteMetricWeak(site, key)) weakCount++;
+      }
+      return weakCount;
+    }
+
+    function getMetricChangeField(key) {
+      const map = {
+        fenli: '子母件分离率环比', beyondFenli: '超越子母件分离率环比',
+        damage: '损坏率环比', beyondDamage: '超越损坏率环比',
+        overdue: '逾限率环比', beyondOverdue: '超越逾限率环比',
+        complaint: '客诉率环比', beyondComplaint: '超越客诉率环比',
+        loss: '遗失率环比', tonKm: '吨公里环比', claimRatio: '定责理赔占流转比环比',
+        specialAssembly: '特品集装环比', finishedAssembly: '成品集装环比',
+        sxVolume: 'SX融通货量环比', directSort: '卸车直分环比', damageBoard: '防损板覆盖率环比'
+      };
+      return map[key] || null;
+    }
+
+    /** 预计算每个指标的弱项场地集合 */
+    function preComputeWeakSets() {
+      window._weakSets = {};
+      const allSites = window._allSites;
+      if (!allSites || allSites.length === 0) return;
+      for (const key of WEAK_METRIC_KEYS) {
+        const field = getMetricChangeField(key);
+        if (!field) continue;
+        const sitesWithData = allSites.filter(s => s[field] !== null && s[field] !== undefined);
+        if (sitesWithData.length === 0) continue;
+        const changes = sitesWithData.map(s => s[field]);
+        // LOWER_IS_BETTER: 环比越高越差 → 降序，尾部=恶化最严重
+        // HIGHER_IS_BETTER: 环比越低越差 → 升序，尾部=下降最严重
+        const sorted = [...changes].sort((a, b) =>
+          LOWER_IS_BETTER.has(key) ? (b - a) : (a - b)
+        );
+        const bottomN = Math.floor(sorted.length * 0.3);
+        if (bottomN > 0) {
+          const threshold = sorted[sorted.length - bottomN];
+          const weakSet = new Set();
+          sitesWithData.forEach(s => {
+            const v = s[field];
+            if (LOWER_IS_BETTER.has(key) ? v >= threshold : v <= threshold) {
+              weakSet.add(s.site || s.场地);
+            }
+          });
+          window._weakSets[key] = weakSet;
+        }
+      }
+    }
+
+    function isSiteMetricWeak(site, metricKey) {
+      const ws = window._weakSets?.[metricKey];
+      if (!ws) return false;
+      return ws.has(site.site || site.场地);
+    }
+
+    /** 判断分组指标是否有任何数据 */
+    function hasGroupData(sites, group) {
+      return group.metrics.some(m =>
+        sites.some(s => getPlateMetricVal(s, m.key) !== null)
+      );
+    }
+
+    /** 渲染分组子TAB内的场地表格（指标列自适应，关注事项覆盖剩余宽度） */
+    function renderPlateGroupTable(sites, group, showPlateColumn) {
+      const actualMetricCols = group.metrics.length * 2;
+      const attentionWidth = 35;
+      const fixedWidth = showPlateColumn ? 21 : 21;  // 排名+场地+弱项 or 片区+排名+场地+弱项
+      const metricTotalWidth = 100 - fixedWidth - attentionWidth;
+      const metricColWidth = (metricTotalWidth / actualMetricCols).toFixed(1);
+
+      const sorted = [...sites].sort((a, b) => {
+        const firstKey = group.metrics[0].key;
+        const va = getPlateMetricVal(a, firstKey);
+        const vb = getPlateMetricVal(b, firstKey);
+        return (va ?? 9999) - (vb ?? 9999);
+      });
+
+      let html = `<table><colgroup>`;
+      if (showPlateColumn) html += `<col style="width:5%">`;
+      html += `<col style="width:${showPlateColumn ? '6%' : '9%'}">`;
+      html += `<col style="width:${showPlateColumn ? '5%' : '7%'}">`;
+      html += `<col style="width:5%">`;  // 弱项
+      for (let i = 0; i < actualMetricCols; i++) {
+        html += `<col style="width:${metricColWidth}%">`;
+      }
+      html += `<col style="width:${attentionWidth}%">`;  // 关注事项
+      html += `</colgroup><thead><tr>`;
+      if (showPlateColumn) html += `<th rowspan="2">片区</th>`;
+      html += `<th rowspan="2">排名</th>`;
+      html += `<th rowspan="2">场地</th>`;
+      html += `<th rowspan="2">弱项</th>`;
+      group.metrics.forEach(m => {
+        html += `<th colspan="2">${m.label}</th>`;
+      });
+      html += `<th rowspan="2">关注事项</th>`;
+      html += `</tr><tr>`;
+      const changeLabel = group.compareType === 'mom' ? '环比' : '同比';
+      group.metrics.forEach(() => {
+        html += `<th>月完成</th><th>${changeLabel}</th>`;
+      });
+      html += `</tr></thead><tbody>`;
+
+      if (!hasGroupData(sites, group)) {
+        const cols = (showPlateColumn ? 4 : 3) + actualMetricCols + 1;
+        html += `<tr><td colspan="${cols}" style="text-align:center;color:#999;padding:12px">数据接入中</td></tr>`;
+      } else {
+        sorted.forEach((s, i) => {
+          const weakCount = countWeakMetrics(s);
+          html += `<tr>`;
+          if (showPlateColumn) html += `<td class="row-header">${s.片区 || '-'}</td>`;
+          html += `<td>${i + 1}</td>`;
+          html += `<td class="row-header">${s.site || s.场地 || '-'}</td>`;
+          html += `<td>${weakCount}</td>`;
+          group.metrics.forEach(m => {
+            const val = getPlateMetricVal(s, m.key);
+            const chg = getPlateMetricChange(s, m.key);
+            const isWeak = isSiteMetricWeak(s, m.key);
+            const valStyle = isWeak ? ' style="color:red"' : '';
+            html += `<td${valStyle}>${formatPlateMetric(val, m)}</td>`;
+            html += `<td>${chg !== null ? formatYoY(chg, m.key) : '-'}</td>`;
+          });
+          // 关注事项列
+          const fakeCount = s.虚假建笼 || 0;
+          const illegalCount = s.违规拆笼 || 0;
+          if (fakeCount > 0 || illegalCount > 0) {
+            let note = '';
+            if (fakeCount > 0) note += `虚假建成品笼${fakeCount}次<br>`;
+            if (illegalCount > 0) note += `违规拆笼${illegalCount}次，扣罚金额${illegalCount * 50}元`;
+            html += `<td style="font-size:11px;color:#e74c3c;line-height:1.4">${note}</td>`;
+          } else {
+            html += `<td>-</td>`;
+          }
+          html += `</tr>`;
+        });
+      }
+      html += `</tbody></table>`;
+      return html;
+    }
+    function renderBlock3_Plate(data) {
+      const plates = ['上海片', '苏北片', '苏南片', '浙北片', '浙南片'];
+      const whitelist = data.siteWhitelist || {};  // 片区→大件场地编码数组
+      const regionMap = {};
+
+      // 按片区分组，并用白名单过滤大件场地
+      data.sites.forEach(s => {
+        const plate = s.片区;
+        if (!plate) return;
+        const allowed = whitelist[plate] || [];
+        if (allowed.length > 0 && !allowed.includes(s.site)) return;  // 白名单过滤
+        if (!regionMap[plate]) regionMap[plate] = [];
+        regionMap[plate].push(s);
+      });
+
+      // 片区级别聚合（整体TAB用）：直接使用后端分子分母求和计算的片区数据
+      const PLATE_KEY_MAP = {
+        fenli: ['子母件分离率', '子母件分离率环比'],
+        beyondFenli: ['超越子母件分离率', '超越子母件分离率环比'],
+        damage: ['损坏率', '损坏率环比'],
+        beyondDamage: ['超越损坏率', '超越损坏率环比'],
+        overdue: ['逾限率', '逾限率环比'],
+        beyondOverdue: ['超越逾限率', '超越逾限率环比'],
+        complaint: ['客诉率', '客诉率环比'],
+        beyondComplaint: ['超越客诉率', '超越客诉率环比'],
+        tonKm: ['吨公里', '吨公里环比'],
+        finishedAssembly: ['成品集装', '成品集装环比'],
+        specialAssembly: ['特品集装', '特品集装环比'],
+        sxVolume: ['SX融通货量', 'SX融通货量环比']
+      };
+      const plateAggregate = {};
+      const platesData = data.plates || {};
+      plates.forEach(plate => {
+        plateAggregate[plate] = {};
+        const pData = platesData[plate] || {};
+        Object.values(PLATE_METRIC_GROUPS).forEach(group => {
+          group.metrics.forEach(m => {
+            const fields = PLATE_KEY_MAP[m.key];
+            if (fields) {
+              plateAggregate[plate][m.key] = { value: pData[fields[0]] ?? null, change: pData[fields[1]] ?? null };
+            } else {
+              plateAggregate[plate][m.key] = { value: null, change: null };
+            }
+          });
+        });
+        // 成品集装附加数据：虚假建笼/违规拆笼（含聚焦场地明细）
+        if (platesData[plate]) {
+          const pSites = platesData[plate].sites || [];
+          const fakeTop = pSites
+            .map(s => ({ site: s, count: (data.sites.find(x => x.site === s) || {}).虚假建笼 || 0 }))
+            .filter(x => x.count > 0)
+            .sort((a, b) => b.count - a.count)
+            .slice(0, 3);
+          const illegalTop = pSites
+            .map(s => ({ site: s, count: (data.sites.find(x => x.site === s) || {}).违规拆笼 || 0 }))
+            .filter(x => x.count > 0)
+            .sort((a, b) => b.count - a.count)
+            .slice(0, 3);
+          plateAggregate[plate].finishedAssembly = plateAggregate[plate].finishedAssembly || { value: null, change: null };
+          plateAggregate[plate].finishedAssembly.fakeTotal = platesData[plate].虚假建笼 || 0;
+          plateAggregate[plate].finishedAssembly.illegalTotal = platesData[plate].违规拆笼 || 0;
+          plateAggregate[plate].finishedAssembly.fakeTop = fakeTop;
+          plateAggregate[plate].finishedAssembly.illegalTop = illegalTop;
+        }
+      });
+
+      const subTabs = ['beyond', 'timeliness', 'safety', 'cost', 'assembly', 'other'];
+
+      let html = `<div class="block-title">三、片区达成</div>`;
+      html += `<div id="plate-section">`;
+      // 一级 TAB：整体 / 5片区
+      html += `<div class="tabs">`;
+      html += `<button class="tab-btn active" onclick="switchPlateTab('overall')">整体</button>`;
+      plates.forEach(p => {
+        html += `<button class="tab-btn" onclick="switchPlateTab('${p}')">${p}</button>`;
+      });
+      html += `</div>`;
+
+      // === 整体 TAB：5 片区聚合行 × 指标列 ===
+      html += `<div class="tab-content active" id="plate-overall">`;
+      // 整体 TAB 也加二级TAB按钮
+      html += `<div class="sub-tabs" data-plate="overall">`;
+      subTabs.forEach((sub, idx) => {
+        const cls = idx === 0 ? 'sub-tab-btn active' : 'sub-tab-btn';
+        html += `<button class="${cls}" data-subtab="${sub}" onclick="switchPlateSubTab('overall', '${sub}', this)">${PLATE_METRIC_GROUPS[sub].label}</button>`;
+      });
+      html += `</div>`;
+      // 整体TAB场地数：从白名单取
+      const overallSiteCounts = {};
+      plates.forEach(p => { overallSiteCounts[p] = (data.siteWhitelist && data.siteWhitelist[p]) ? data.siteWhitelist[p].length : 0; });
+      html += renderOverallPlateTable(plateAggregate, plates, subTabs, overallSiteCounts);
+      html += `</div>`;
+
+      // === 各片区 TAB：白名单过滤后的大件场地明细 ===
+      plates.forEach(plate => {
+        const sites = regionMap[plate] || [];
+        const escapedKey = encodeURIComponent(plate);
+        html += `<div class="tab-content" id="plate-${plate}">`;
+        // 二级 TAB
+        html += `<div class="sub-tabs" data-plate="${escapedKey}">`;
+        subTabs.forEach((sub, idx) => {
+          const cls = idx === 0 ? 'sub-tab-btn active' : 'sub-tab-btn';
+          html += `<button class="${cls}" data-subtab="${sub}" onclick="switchPlateSubTab('${escapedKey}', '${sub}', this)">${PLATE_METRIC_GROUPS[sub].label}</button>`;
+        });
+        html += `</div>`;
+        // 二级内容
+        subTabs.forEach((sub, idx) => {
+          const activeCls = idx === 0 ? 'sub-tab-content active' : 'sub-tab-content';
+          html += `<div class="${activeCls}" id="plate-${plate}-sub-${sub}">`;
+          html += renderPlateGroupTable(sites, PLATE_METRIC_GROUPS[sub], false);
+          html += `</div>`;
+        });
+        html += `</div>`;
+      });
+
+      html += `</div>`;
+      return html;
+    }
+
+    /** 整体 TAB：5 片区聚合行 × 指标列（指标列自适应，关注事项覆盖剩余宽度） */
+    function renderOverallPlateTable(aggregate, plates, subTabs, siteCounts) {
+      const attentionWidth = 35;
+      const fixedWidth = 13;  // 片区8% + 场地数5%
+      let html = '';
+      subTabs.forEach((subKey, idx) => {
+        const group = PLATE_METRIC_GROUPS[subKey];
+        const changeLabel = group.compareType === 'mom' ? '月环比' : '月同比';
+        const actualMetricCols = group.metrics.length * 2;
+        const metricTotalWidth = 100 - fixedWidth - attentionWidth;
+        const metricColWidth = (metricTotalWidth / actualMetricCols).toFixed(1);
+        html += `<div class="sub-tab-content ${idx === 0 ? 'active' : ''}" id="plate-overall-sub-${subKey}">`;
+        html += `<table><colgroup>`;
+        html += `<col style="width:8%"><col style="width:5%">`;  // 片区 / 场地数
+        for (let i = 0; i < actualMetricCols; i++) {
+          html += `<col style="width:${metricColWidth}%">`;
+        }
+        html += `<col style="width:${attentionWidth}%">`;  // 关注事项
+        html += `</colgroup><thead><tr><th rowspan="2">片区</th><th rowspan="2">场地数</th>`;
+        group.metrics.forEach(m => {
+          html += `<th colspan="2">${m.label}</th>`;
+        });
+        html += `<th rowspan="2">关注事项</th>`;
+        html += `</tr><tr>`;
+        group.metrics.forEach(() => {
+          html += `<th>月完成</th><th>${changeLabel}</th>`;
+        });
+        html += `</tr></thead><tbody>`;
+
+        const hasAnyData = plates.some(p =>
+          group.metrics.some(m => aggregate[p]?.[m.key]?.value != null)
+        );
+        if (!hasAnyData) {
+          html += `<tr><td colspan="${2 + actualMetricCols + 1}" style="text-align:center;color:#999;padding:12px">数据接入中</td></tr>`;
+        } else {
+          plates.forEach(plate => {
+            const sitesCount = siteCounts?.[plate] || 0;
+            html += `<tr><td class="row-header">${plate}</td><td>${sitesCount}</td>`;
+            group.metrics.forEach(m => {
+              const cell = aggregate[plate]?.[m.key] || { value: null, change: null };
+              html += `<td>${formatPlateMetric(cell.value, m)}</td>`;
+              html += `<td>${cell.change != null ? formatYoY(cell.change, m.key) : '-'}</td>`;
+            });
+            // 关注事项列
+            const cell = aggregate[plate]?.finishedAssembly || {};
+            const fakeCount = cell.fakeTotal || 0;
+            const illegalCount = cell.illegalTotal || 0;
+            if (fakeCount > 0 || illegalCount > 0) {
+              let note = '';
+              if (fakeCount > 0) {
+                const fakeDetail = (cell.fakeTop || []).map(x => `${x.site}-${x.count}次`).join('、');
+                note += `虚假建成品笼${fakeCount}次${fakeDetail ? '，聚焦：' + fakeDetail : ''}<br>`;
+              }
+              if (illegalCount > 0) {
+                const penalty = illegalCount * 50;
+                const illegalDetail = (cell.illegalTop || []).map(x => `${x.site}-${x.count * 50}元`).join('、');
+                note += `违规拆笼${illegalCount}次，扣罚${penalty}元${illegalDetail ? '，聚焦：' + illegalDetail : ''}`;
+              }
+              html += `<td style="font-size:11px;color:#e74c3c;line-height:1.4">${note}</td>`;
+            } else {
+              html += `<td>-</td>`;
+            }
+            html += `</tr>`;
+          });
+        }
+        html += `</tbody></table></div>`;
+      });
+      return html;
+    }
+
+    function switchRegionTab(tab) {
+      const section = document.getElementById('region-section');
+      section.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      section.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('region-' + tab).classList.add('active');
+    }
+
+    function switchPlateTab(tab) {
+      const section = document.getElementById('plate-section');
+      section.querySelectorAll(':scope > .tab-content').forEach(c => c.classList.remove('active'));
+      section.querySelectorAll(':scope > .tabs > .tab-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('plate-' + tab).classList.add('active');
+    }
+
+    /** 片区达成 二级TAB 切换：plateKey 为一级TAB，subKey 为二级TAB，btn 为触发按钮 */
+    function switchPlateSubTab(plateKey, subKey, btn) {
+      const plateEl = document.getElementById('plate-' + decodeURIComponent(plateKey));
+      if (!plateEl) return;
+      plateEl.querySelectorAll(':scope > .sub-tabs > .sub-tab-btn').forEach(b => b.classList.remove('active'));
+      plateEl.querySelectorAll(':scope > .sub-tab-content').forEach(c => c.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const subEl = document.getElementById('plate-' + decodeURIComponent(plateKey) + '-sub-' + subKey);
+      if (subEl) subEl.classList.add('active');
+    }
+
+    async function refreshData() {
+      updateStatus('正在刷新...');
+      try {
+        const res = await fetch('/api/refresh', { method: 'POST' });
+        const result = await res.json();
+        if (result.success) { updateStatus('刷新成功'); await initDashboard(); } else { updateStatus('刷新失败'); }
+      } catch (err) { updateStatus('刷新失败'); }
+    }
+
+    function updateStatus(text) {
+      document.getElementById('statusText').textContent = text;
+      document.getElementById('updateTime').textContent = '更新时间：' + new Date().toLocaleString('zh-CN');
+    }
+
+    initDashboard();
+  </script>
+</body>
+</html>
+
+
